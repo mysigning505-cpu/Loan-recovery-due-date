@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Payment</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: #f0f4ff;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 0 0 40px;
+  }
+  .card {
+    background: #fff;
+    width: 100%;
+    max-width: 420px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 32px #1a6bff22;
+  }
+  .header {
+    background: #1a7dff;
+    color: #fff;
+    text-align: center;
+    padding: 18px 16px 16px;
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: .5px;
+  }
+  .timer-row {
+    display: flex;
+    align-items: center;
+    padding: 14px 18px 4px;
+    font-weight: 700;
+    font-size: .95rem;
+    color: #222;
+    gap: 10px;
+  }
+  .timer-box { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+  .timer-digit {
+    background: #1a7dff; color: #fff; border-radius: 5px;
+    padding: 3px 9px; font-size: .95rem; font-weight: 800;
+    min-width: 30px; text-align: center;
+  }
+  .timer-colon { font-weight: 900; color: #1a7dff; font-size: 1rem; }
+
+  .info-section { padding: 10px 18px 0; }
+  .info-row {
+    display: flex; align-items: center;
+    padding: 14px 0; border-bottom: 1px solid #f0f0f0; gap: 10px;
+  }
+  .info-label { font-size: .92rem; color: #555; font-weight: 600; min-width: 75px; }
+  .info-value { font-size: 1rem; font-weight: 800; color: #111; flex: 1; }
+  /* masked UPI display */
+  .upi-masked { letter-spacing: 1px; }
+
+  .copy-btn {
+    border: 1.5px solid #1a7dff; color: #1a7dff; background: #fff;
+    border-radius: 7px; padding: 7px 16px; font-size: .85rem; font-weight: 700;
+    cursor: pointer; transition: background .15s, color .15s; white-space: nowrap;
+  }
+  .copy-btn:hover { background: #1a7dff; color: #fff; }
+  .copy-btn.copied { background: #22c55e; border-color: #22c55e; color: #fff; }
+
+  .how-link {
+    display: inline-flex; align-items: center; gap: 5px;
+    color: #1a7dff; font-size: .9rem; font-weight: 700;
+    text-decoration: none; padding: 12px 18px 6px; cursor: pointer;
+  }
+
+  .pay-options-title { padding: 8px 18px 6px; font-size: .88rem; color: #777; font-weight: 600; }
+  .pay-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; padding: 0 18px 10px;
+  }
+  .pay-btn {
+    border: 1.5px solid #e5e7eb; border-radius: 12px; background: #fff;
+    padding: 14px 8px; display: flex; align-items: center; justify-content: center;
+    gap: 8px; cursor: pointer; font-family: 'Nunito', sans-serif;
+    font-weight: 800; font-size: .95rem;
+    transition: border-color .15s, box-shadow .15s, transform .1s;
+    box-shadow: 0 1px 4px #0001; min-height: 64px;
+  }
+  .pay-btn:hover { border-color: #1a7dff; box-shadow: 0 3px 12px #1a7dff22; transform: translateY(-1px); }
+  .pay-btn img { height: 32px; width: 32px; object-fit: contain; border-radius: 6px; }
+
+  .utr-section { padding: 6px 18px 0; }
+  .utr-hint { color: #1a7dff; font-size: .88rem; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 4px; }
+  .utr-row {
+    display: flex; align-items: center; border: 1.5px solid #e5e7eb;
+    border-radius: 9px; overflow: hidden; margin-bottom: 12px;
+  }
+  .utr-label { padding: 12px 14px; font-weight: 800; color: #222; font-size: .95rem; background: #f8f9fb; border-right: 1.5px solid #e5e7eb; white-space: nowrap; }
+  .utr-input { flex: 1; border: none; outline: none; padding: 12px 14px; font-family: 'Nunito', sans-serif; font-size: .95rem; color: #555; background: transparent; }
+  .submit-btn {
+    width: 100%; background: #1a7dff; color: #fff; border: none;
+    border-radius: 30px; padding: 15px; font-family: 'Nunito', sans-serif;
+    font-size: 1.05rem; font-weight: 800; cursor: pointer; letter-spacing: .3px;
+    transition: background .15s, transform .1s; margin-bottom: 16px;
+  }
+  .submit-btn:hover { background: #0060df; transform: scale(1.01); }
+
+  .notice { padding: 0 18px 24px; font-size: .88rem; line-height: 1.7; color: #222; }
+  .notice-title { color: #e53e3e; font-weight: 900; font-size: .95rem; margin-bottom: 4px; }
+  .red { color: #e53e3e; font-weight: 800; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.45); z-index: 1000;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; animation: fadeIn .18s ease; }
+  @keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
+  .modal {
+    background: #fff; border-radius: 18px; width: 100%; max-width: 370px;
+    padding: 0; overflow: hidden; box-shadow: 0 8px 40px #0003;
+    animation: slideUp .22s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(30px); opacity:0 } to { transform: translateY(0); opacity:1 } }
+  .modal-header {
+    color: #fff; padding: 14px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .modal-header-logo { height: 36px; width: 36px; object-fit: contain; border-radius: 8px; background:#fff; padding:2px; }
+  .modal-header h3 { font-size: 1.05rem; font-weight: 800; flex:1; padding-left: 6px; }
+  .modal-close {
+    background: rgba(255,255,255,.25); border: none; border-radius: 50%;
+    width: 30px; height: 30px; color: #fff; font-size: 1rem; cursor: pointer;
+    font-weight: 900; display: flex; align-items: center; justify-content: center;
+  }
+  .modal-body { padding: 16px 18px 18px; }
+  .modal-instruction {
+    background: #fff3f3; border: 1.5px solid #fca5a5; border-radius: 10px;
+    color: #dc2626; font-weight: 700; font-size: .9rem;
+    padding: 10px 14px; margin-bottom: 14px; line-height: 1.6;
+    white-space: pre-line;
+  }
+  .modal-upi-label { font-size: .82rem; color: #888; font-weight: 700; margin-bottom: 5px; }
+  .modal-upi-box {
+    display: flex; align-items: center; background: #f4f7ff;
+    border: 1.5px solid #bfdbfe; border-radius: 10px;
+    padding: 11px 14px; gap: 10px; margin-bottom: 14px;
+  }
+  .modal-upi-value { flex: 1; font-size: .95rem; font-weight: 800; color: #1a7dff; word-break: break-all; }
+  .modal-copy-btn {
+    background: #1a7dff; color: #fff; border: none; border-radius: 7px;
+    padding: 8px 14px; font-family: 'Nunito', sans-serif; font-size: .85rem;
+    font-weight: 800; cursor: pointer; transition: background .15s; white-space: nowrap;
+  }
+  .modal-copy-btn:hover { background: #0060df; }
+  .modal-copy-btn.copied { background: #22c55e; }
+  .modal-amount-row {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #f0fdf4; border: 1.5px solid #bbf7d0;
+    border-radius: 10px; padding: 10px 14px;
+  }
+  .modal-amount-label { font-size: .85rem; color: #555; font-weight: 700; }
+  .modal-amount-value { font-size: 1.1rem; font-weight: 900; color: #15803d; }
+
+  /* ===== ALERT POPUP ===== */
+  .alert-overlay {
+    position: fixed; inset: 0; z-index: 9000;
+    background: rgba(10,15,30,.72);
+    backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    animation: alertFadeIn .3s ease;
+  }
+  @keyframes alertFadeIn { from { opacity:0 } to { opacity:1 } }
+  .alert-popup {
+    background: #fff;
+    border-radius: 20px;
+    width: 100%; max-width: 370px;
+    overflow: hidden;
+    box-shadow: 0 24px 80px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.08);
+    animation: alertSlideUp .35s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes alertSlideUp {
+    from { transform: translateY(40px) scale(.96); opacity:0 }
+    to   { transform: translateY(0)     scale(1);   opacity:1 }
+  }
+  .alert-header {
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+    padding: 20px 20px 18px;
+    display: flex; align-items: center; gap: 12px;
+    position: relative;
+  }
+  .alert-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: rgba(255,255,255,.18);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; flex-shrink: 0;
+    border: 1.5px solid rgba(255,255,255,.3);
+  }
+  .alert-header-text h2 {
+    color: #fff; font-size: 1.1rem; font-weight: 900;
+    letter-spacing: .5px; text-transform: uppercase;
+    line-height: 1;
+  }
+  .alert-header-text p {
+    color: rgba(255,255,255,.75); font-size: .78rem; font-weight: 600;
+    margin-top: 3px;
+  }
+  .alert-close-btn {
+    position: absolute; top: 14px; right: 14px;
+    background: rgba(255,255,255,.2); border: 1.5px solid rgba(255,255,255,.3);
+    color: #fff; width: 28px; height: 28px; border-radius: 50%;
+    font-size: .85rem; font-weight: 900; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s;
+  }
+  .alert-close-btn:hover { background: rgba(255,255,255,.35); }
+
+  .alert-body { padding: 20px; }
+
+  .alert-cashback-badge {
+    background: linear-gradient(135deg, #fef9c3, #fef08a);
+    border: 1.5px solid #fbbf24;
+    border-radius: 12px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 16px;
+  }
+  .alert-cashback-pct {
+    font-size: 2rem; font-weight: 900; color: #b45309; line-height: 1;
+    white-space: nowrap;
+  }
+  .alert-cashback-desc { font-size: .88rem; font-weight: 700; color: #78350f; line-height: 1.5; }
+  .alert-cashback-desc span { display: block; font-weight: 600; color: #92400e; font-size: .82rem; margin-top: 2px; }
+
+  .alert-lang-divider {
+    display: flex; align-items: center; gap: 8px;
+    color: #aaa; font-size: .78rem; font-weight: 700;
+    letter-spacing: .5px; margin-bottom: 14px;
+  }
+  .alert-lang-divider::before, .alert-lang-divider::after {
+    content:''; flex:1; height:1px; background:#e5e7eb;
+  }
+
+  .alert-hindi-box {
+    background: #f8faff; border: 1.5px solid #dbeafe;
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;
+    font-size: .88rem; color: #374151; line-height: 1.7; font-weight: 600;
+  }
+
+  .alert-disclaimer {
+    background: #fff5f5; border: 1.5px solid #fca5a5;
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 18px;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .alert-disclaimer-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+  .alert-disclaimer-text { font-size: .87rem; color: #7f1d1d; font-weight: 700; line-height: 1.5; }
+  .alert-disclaimer-title { color: #dc2626; font-size: .92rem; font-weight: 900; margin-bottom: 3px; }
+
+  .alert-ok-btn {
+    width: 100%; background: linear-gradient(135deg, #1a7dff, #0060df);
+    color: #fff; border: none; border-radius: 12px;
+    padding: 15px; font-family: 'Nunito', sans-serif;
+    font-size: 1rem; font-weight: 900; cursor: pointer;
+    letter-spacing: .5px; transition: opacity .15s, transform .1s;
+    box-shadow: 0 4px 16px rgba(26,125,255,.35);
+  }
+  .alert-ok-btn:hover { opacity: .92; transform: scale(1.01); }
+  .alert-ok-btn:active { transform: scale(.99); }
+
+  /* ===== QR SCANNER SECTION ===== */
+  .qr-section {
+    padding: 14px 18px 6px;
+  }
+  .qr-section-title {
+    font-size: .88rem; color: #555; font-weight: 700;
+    margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+  }
+  .qr-section-title::after {
+    content:''; flex:1; height:1px; background:#e5e7eb;
+  }
+  .qr-card {
+    border: 1.5px solid #e5e7eb; border-radius: 16px;
+    background: #fff; overflow: hidden;
+    box-shadow: 0 2px 12px #0000000d;
+  }
+  .qr-card-header {
+    background: linear-gradient(90deg,#f0f7ff,#e8f2ff);
+    padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid #dbeafe;
+  }
+  .qr-card-header-left {
+    display: flex; align-items: center; gap: 8px;
+    font-size: .88rem; font-weight: 800; color: #1e40af;
+  }
+  .qr-card-header-left span { font-size: 1.1rem; }
+  .qr-amount-chip {
+    background: #1a7dff; color: #fff; border-radius: 20px;
+    padding: 4px 12px; font-size: .82rem; font-weight: 800;
+  }
+  .qr-body {
+    padding: 16px;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .qr-canvas-wrap {
+    position: relative; display: inline-flex;
+    border: 3px solid #1a7dff; border-radius: 14px; padding: 10px;
+    background: #fff;
+    box-shadow: 0 4px 20px rgba(26,125,255,.15);
+  }
+  #qr-canvas { display: block; border-radius: 6px; }
+  .qr-scan-label {
+    font-size: .82rem; color: #888; font-weight: 700; text-align: center;
+  }
+  .qr-app-btns {
+    display: flex; gap: 8px; width: 100%;
+  }
+  .qr-app-btn {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 11px 8px; border-radius: 10px; border: 1.5px solid #e5e7eb;
+    background: #fff; cursor: pointer; font-family: 'Nunito', sans-serif;
+    font-size: .82rem; font-weight: 800; text-decoration: none; color: #222;
+    transition: border-color .15s, box-shadow .15s, transform .1s;
+    box-shadow: 0 1px 4px #0001;
+  }
+  .qr-app-btn:hover { border-color: #1a7dff; box-shadow: 0 3px 12px #1a7dff22; transform: translateY(-1px); }
+  .qr-app-btn img { height: 22px; width: 22px; object-fit: contain; border-radius: 5px; }
+  .qr-app-btn.phonepe { border-color: #5f259f22; }
+  .qr-app-btn.phonepe:hover { border-color: #5f259f; box-shadow: 0 3px 12px #5f259f22; }
+  .qr-app-btn.gpay { border-color: #1a7dff22; }
+  .qr-app-btn.paytm { border-color: #002970; }
+  .qr-app-btn.paytm:hover { border-color: #002970; box-shadow: 0 3px 12px #00297022; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 30px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #22c55e; color: #fff; padding: 10px 24px;
+    border-radius: 30px; font-weight: 700; font-size: .9rem;
+    opacity: 0; transition: opacity .25s, transform .25s;
+    z-index: 9999; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- ============ EASY CONFIG ============ -->
+<script>
+  const UPI_ID = "Ajayrana77@airtel";  // ← change UPI here
+  const AMOUNT = "3538";                 // ← change amount here
+  const YT_LINK = "https://youtu.be/lykOVHJeJQ0?si=2T4L7GEK3D6v83EQ"; // ← YouTube link
+</script>
+<!-- ===================================== -->
+
+<div class="card">
+
+  <div class="header">Payment</div>
+
+  <!-- Timer -->
+  <div class="timer-row">
+    Order will be closed in:
+    <div class="timer-box">
+      <span class="timer-digit" id="t-min">09</span>
+      <span class="timer-colon">:</span>
+      <span class="timer-digit" id="t-sec">00</span>
+    </div>
+  </div>
+
+  <!-- Amount + UPI rows -->
+  <div class="info-section">
+    <div class="info-row">
+      <span class="info-label">Amount</span>
+      <span class="info-value" id="display-amount"></span>
+      <!-- FIX 1: amount copy button copies AMOUNT, shows "Amount Copied!" -->
+      <button class="copy-btn" id="amount-copy" onclick="copyAmount(this)">COPY</button>
+    </div>
+    <div class="info-row">
+      <span class="info-label">VPA/UPI</span>
+      <!-- FIX 2: show masked UPI in display, but full UPI is copied -->
+      <span class="info-value upi-masked" id="display-upi"></span>
+      <button class="copy-btn" id="upi-copy" onclick="copyUPI(this)">COPY</button>
+    </div>
+  </div>
+
+  <!-- FIX 3: How to transfer → opens YouTube -->
+  <a class="how-link" onclick="openYouTube()" style="cursor:pointer;">&#9432; How to transfer money &#128279;</a>
+
+  <!-- Payment options -->
+  <p class="pay-options-title">Choose payment app:</p>
+  <div class="pay-grid">
+
+    <!-- PhonePe -->
+    <button class="pay-btn" onclick="openModal('phonepe')">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/PhonePe_Logo.png/240px-PhonePe_Logo.png"
+           alt="PhonePe"
+           onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+      <span style="display:none;color:#5f259f;font-weight:900;font-size:.95rem;">PhonePe</span>
+    </button>
+
+    <!-- Paytm -->
+    <button class="pay-btn" onclick="openModal('paytm')">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Paytm_Logo_%28standalone%29.svg/320px-Paytm_Logo_%28standalone%29.svg.png"
+           alt="Paytm"
+           style="height:28px;width:auto;object-fit:contain;"
+           onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+      <span style="display:none;color:#00baf2;font-weight:900;font-size:.95rem;">Paytm</span>
+    </button>
+
+    <!-- Google Pay -->
+    <button class="pay-btn" onclick="openModal('gpay')">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Google_Pay_Logo.svg/320px-Google_Pay_Logo.svg.png"
+           alt="Google Pay"
+           style="height:28px;width:auto;object-fit:contain;"
+           onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+      <span style="display:none;font-weight:900;font-size:.95rem;">GPay</span>
+    </button>
+
+    <!-- UPI -->
+    <button class="pay-btn" onclick="openModal('upi')">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/UPI-Logo-vector.svg/320px-UPI-Logo-vector.svg.png"
+           alt="UPI"
+           style="height:28px;width:auto;object-fit:contain;"
+           onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+      <span style="display:none;font-weight:900;font-size:.95rem;">UPI</span>
+    </button>
+
+  </div>
+
+  <!-- QR SCANNER -->
+  <div class="qr-section">
+    <div class="qr-section-title"><span>📲</span> Scan &amp; Pay Instantly</div>
+    <div class="qr-card">
+      <div class="qr-card-header">
+        <div class="qr-card-header-left"><span>🔒</span> Secure UPI Payment</div>
+        <div class="qr-amount-chip" id="qr-amount-chip"></div>
+      </div>
+      <div class="qr-body">
+        <div class="qr-canvas-wrap">
+          <canvas id="qr-canvas" width="180" height="180"></canvas>
+        </div>
+        <div class="qr-scan-label">Scan with any UPI app · PhonePe · GPay · Paytm</div>
+        <div class="qr-app-btns">
+          <a class="qr-app-btn phonepe" id="btn-phonepe" href="#" target="_blank" rel="noopener">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/PhonePe_Logo.png/240px-PhonePe_Logo.png" alt="PhonePe"
+                 onerror="this.style.display='none'"/>
+            PhonePe
+          </a>
+          <a class="qr-app-btn gpay" id="btn-gpay" href="#" target="_blank" rel="noopener">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Google_Pay_Logo.svg/320px-Google_Pay_Logo.svg.png" alt="GPay"
+                 onerror="this.style.display='none'"/>
+            GPay
+          </a>
+          <a class="qr-app-btn paytm" id="btn-paytm" href="#" target="_blank" rel="noopener">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Paytm_Logo_%28standalone%29.svg/320px-Paytm_Logo_%28standalone%29.svg.png" alt="Paytm"
+                 onerror="this.style.display='none'"/>
+            Paytm
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- UTR -->
+  <div class="utr-section">
+    <div class="utr-hint">&#11015; Fill the UTR numbers after you done payment</div>
+    <div class="utr-row">
+      <span class="utr-label">UTR</span>
+      <input class="utr-input" id="utr-input" type="text" placeholder="Input UTR number"/>
+    </div>
+    <button class="submit-btn" onclick="submitUTR()">Submit UTR</button>
+  </div>
+
+  <!-- Notice -->
+  <div class="notice">
+    <div class="notice-title">Notice:</div>
+    1. <span class="red">One UPI</span> can only transfer money <span class="red">once</span>.<br/>
+    2. Don't change the <span class="red">payment amount</span>. Otherwise, the order cannot be closed.<br/>
+    3. <span class="red">Don't pay from @icici</span> or your money may be lost
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal" id="modal-box">
+    <div class="modal-header" id="modal-header">
+      <img class="modal-header-logo" id="modal-logo" src="" alt=""/>
+      <h3 id="modal-title">Pay via App</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-instruction" id="modal-instruction-text"></div>
+      <div class="modal-upi-label">UPI / VPA ID</div>
+      <div class="modal-upi-box">
+        <span class="modal-upi-value" id="modal-upi-display"></span>
+        <button class="modal-copy-btn" id="modal-copy-btn" onclick="copyModalUPI()">Copy UPI</button>
+      </div>
+      <div class="modal-amount-row">
+        <span class="modal-amount-label">Amount to Pay</span>
+        <span class="modal-amount-value" id="modal-amount-display"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ALERT POPUP ===== -->
+<div class="alert-overlay" id="alert-overlay">
+  <div class="alert-popup" role="dialog" aria-modal="true" aria-labelledby="alert-title">
+
+    <div class="alert-header">
+      <div class="alert-icon">🎁</div>
+      <div class="alert-header-text">
+        <h2 id="alert-title">Special Offer Alert</h2>
+        <p>Read before proceeding</p>
+      </div>
+      <button class="alert-close-btn" onclick="closeAlert()" aria-label="Close">✕</button>
+    </div>
+
+    <div class="alert-body">
+
+      <!-- Cashback badge -->
+      <div class="alert-cashback-badge">
+        <div class="alert-cashback-pct">40%</div>
+        <div class="alert-cashback-desc">
+          Cashback on your payment
+          <span>Pay via our referral link and receive 40% back within 24 hours</span>
+        </div>
+      </div>
+
+      <!-- Hindi divider -->
+      <div class="alert-lang-divider">हिंदी</div>
+
+      <!-- Hindi text -->
+      <div class="alert-hindi-box">
+        अगर आप हमारे referral link से payment करते हैं, तो आपको payment का <strong>40% cashback</strong> मिलेगा जो <strong>24 घंटे</strong> के अंदर मिल जाएगा।
+      </div>
+
+      <!-- Disclaimer -->
+      <div class="alert-disclaimer">
+        <div class="alert-disclaimer-icon">📋</div>
+        <div class="alert-disclaimer-text">
+          <div class="alert-disclaimer-title">Disclaimer</div>
+          After completing payment, send your payment screenshot to the <strong>loan recovery agent</strong> to claim your cashback.
+        </div>
+      </div>
+
+      <button class="alert-ok-btn" onclick="closeAlert()">✓ I Understand — Proceed</button>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast">✓ Copied!</div>
+
+<script>
+// ---- QR Code + Deep Links ----
+// Using qrcodejs via CDN (loaded below)
+function buildUpiString() {
+  // Standard UPI deep-link / intent format
+  return `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=Payment&cu=INR&tn=Payment`;
+}
+
+function initQR() {
+  const upiStr = buildUpiString();
+
+  // Set amount chip
+  document.getElementById('qr-amount-chip').textContent = '₹ ' + AMOUNT;
+
+  // Generate QR on canvas using qrcode-generator lib
+  const qr = qrcode(0, 'M');
+  qr.addData(upiStr);
+  qr.make();
+  const canvas = document.getElementById('qr-canvas');
+  const ctx = canvas.getContext('2d');
+  const size = 180;
+  canvas.width = size; canvas.height = size;
+  const moduleCount = qr.getModuleCount();
+  const cellSize = size / moduleCount;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,size,size);
+  ctx.fillStyle = '#111';
+  for (let r = 0; r < moduleCount; r++) {
+    for (let c = 0; c < moduleCount; c++) {
+      if (qr.isDark(r, c)) {
+        ctx.fillRect(
+          Math.floor(c * cellSize),
+          Math.floor(r * cellSize),
+          Math.ceil(cellSize),
+          Math.ceil(cellSize)
+        );
+      }
+    }
+  }
+
+  // Deep-link hrefs — these open the respective apps directly on mobile
+  document.getElementById('btn-phonepe').href =
+    `phonepe://pay?pa=${encodeURIComponent(UPI_ID)}&pn=Payment&cu=INR`;
+  document.getElementById('btn-gpay').href =
+    `tez://upi/pay?pa=${encodeURIComponent(UPI_ID)}&pn=Payment&cu=INR`;
+  document.getElementById('btn-paytm').href =
+    `paytmmp://pay?pa=${encodeURIComponent(UPI_ID)}&pn=Payment&cu=INR`;
+}
+
+// ---- Alert popup ----
+function closeAlert() {
+  const overlay = document.getElementById('alert-overlay');
+  overlay.style.animation = 'alertFadeIn .25s ease reverse forwards';
+  setTimeout(() => overlay.style.display = 'none', 230);
+}
+
+// ---- Mask UPI for display: show first 4 chars + **** + @domain ----
+function maskUPI(upi) {
+  const atIdx = upi.indexOf('@');
+  if (atIdx < 0) return upi;
+  const local = upi.substring(0, atIdx);
+  const domain = upi.substring(atIdx); // includes @
+  const visible = local.substring(0, Math.min(4, local.length));
+  return visible + '****' + domain;
+}
+
+// Populate on load
+document.getElementById('display-amount').textContent = '₹ ' + AMOUNT;
+document.getElementById('display-upi').textContent    = maskUPI(UPI_ID);
+
+// Timer
+let totalSeconds = 9 * 60;
+function updateTimer() {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  document.getElementById('t-min').textContent = String(m).padStart(2,'0');
+  document.getElementById('t-sec').textContent = String(s).padStart(2,'0');
+  if (totalSeconds > 0) totalSeconds--;
+}
+updateTimer();
+setInterval(updateTimer, 1000);
+
+// Toast
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = '✓ ' + msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// FIX 1: Amount copy → copies AMOUNT, shows "Amount Copied!"
+function copyAmount(btn) {
+  doCopy(AMOUNT, btn, 'COPY', 'COPIED!', 'Amount Copied!');
+}
+
+// UPI copy → copies full UPI_ID
+function copyUPI(btn) {
+  doCopy(UPI_ID, btn, 'COPY', 'COPIED!', 'UPI Copied!');
+}
+
+function doCopy(text, btn, origLabel, doneLabel, toastMsg) {
+  const doIt = () => {
+    btn.textContent = doneLabel;
+    btn.classList.add('copied');
+    showToast(toastMsg);
+    setTimeout(() => { btn.textContent = origLabel; btn.classList.remove('copied'); }, 2000);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(doIt).catch(() => fallbackCopy(text, doIt));
+  } else { fallbackCopy(text, doIt); }
+}
+
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta);
+  ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+  cb();
+}
+
+// FIX 3: YouTube link
+function openYouTube() {
+  window.open(YT_LINK, '_blank');
+}
+
+// App configs with logo URLs + brand colors
+const appConfig = {
+  phonepe: {
+    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/PhonePe_Logo.png/240px-PhonePe_Logo.png',
+    headerBg: '#5f259f',
+    title: 'Pay via PhonePe',
+    instruction: '⚠️ Copy UPI from here and pay from the PhonePe application.\n\nDo NOT change the payment amount!'
+  },
+  paytm: {
+    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Paytm_Logo_%28standalone%29.svg/320px-Paytm_Logo_%28standalone%29.svg.png',
+    headerBg: '#002970',
+    title: 'Pay via Paytm',
+    instruction: '⚠️ Copy UPI from here and pay from the Paytm application.\n\nDo NOT change the payment amount!'
+  },
+  gpay: {
+    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Google_Pay_Logo.svg/320px-Google_Pay_Logo.svg.png',
+    headerBg: '#1a7dff',
+    title: 'Pay via Google Pay',
+    instruction: '⚠️ Copy UPI from here and pay from the Google Pay application.\n\nDo NOT change the payment amount!'
+  },
+  upi: {
+    logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/UPI-Logo-vector.svg/320px-UPI-Logo-vector.svg.png',
+    headerBg: '#ff6b00',
+    title: 'Pay via UPI',
+    instruction: '⚠️ Copy UPI from here and pay from your UPI application.\n\nDo NOT change the payment amount!'
+  }
+};
+
+function openModal(app) {
+  const cfg = appConfig[app];
+  document.getElementById('modal-header').style.background = cfg.headerBg;
+  document.getElementById('modal-logo').src = cfg.logo;
+  document.getElementById('modal-logo').alt = cfg.title;
+  document.getElementById('modal-title').textContent = cfg.title;
+  document.getElementById('modal-instruction-text').textContent = cfg.instruction;
+  // Show full UPI in modal
+  document.getElementById('modal-upi-display').textContent = UPI_ID;
+  document.getElementById('modal-amount-display').textContent = '₹ ' + AMOUNT;
+  const btn = document.getElementById('modal-copy-btn');
+  btn.textContent = 'Copy UPI'; btn.classList.remove('copied');
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+function closeModalOutside(e) { if (e.target === document.getElementById('modal-overlay')) closeModal(); }
+
+function copyModalUPI() {
+  const btn = document.getElementById('modal-copy-btn');
+  doCopy(UPI_ID, btn, 'Copy UPI', '✓ Copied!', 'UPI Copied!');
+}
+
+function submitUTR() {
+  const val = document.getElementById('utr-input').value.trim();
+  if (!val) { showToast('Please enter UTR number'); return; }
+  showToast('UTR submitted: ' + val);
+}
+</script>
+
+<!-- QR code generator library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"
+        onload="initQR()"
+        onerror="document.querySelector('.qr-section').style.display='none'"></script>
+</body>
+</html>
